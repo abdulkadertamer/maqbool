@@ -21,6 +21,18 @@ export function createApp() {
   app.get('/api/health', (_req, res) =>
     res.json({ ok: true, service: 'maqbool', agentConnected: isConfigured() }));
 
+  // Optional shared secret. Set MAQBOOL_API_KEY whenever the API is reachable
+  // from the internet (for example through a Cloudflare tunnel for Flowise).
+  const apiKey = process.env.MAQBOOL_API_KEY;
+  if (apiKey) {
+    app.use('/api', (req, res, next) => {
+      if (req.path === '/health') return next();
+      const given = req.get('x-api-key') ?? req.get('authorization')?.replace(/^Bearer\s+/i, '');
+      if (given !== apiKey) return res.status(401).json({ error: 'Missing or wrong API key' });
+      next();
+    });
+  }
+
   app.use('/api/profile', profile);
   app.use('/api/jobs', jobs);
   app.use('/api/applications', applications);

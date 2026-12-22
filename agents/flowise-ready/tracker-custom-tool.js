@@ -7,7 +7,11 @@ const status = $status || "";
 const applicationId = $applicationId || "";
 const notes = $notes || "";
 
+// Must match MAQBOOL_API_KEY in server/.env when that is set.
+const API_KEY = "";
+
 let url, opts = { headers: { "Content-Type": "application/json" } };
+if (API_KEY) opts.headers["x-api-key"] = API_KEY;
 
 if (action === "list") {
   url = `${BASE}/api/applications`;
