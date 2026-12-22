@@ -99,6 +99,7 @@ cd server
 cp .env.example .env     # fill in DATABASE_URL and MICROMIND_API_URL
 npm install
 npm run check            # verifies DB, agent, and jobs API
+npm test                 # 15 route and parser tests, no database needed
 npm run dev
 ```
 
