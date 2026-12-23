@@ -7,6 +7,7 @@ import jobs from './routes/jobs.js';
 import applications from './routes/applications.js';
 import chat from './routes/chat.js';
 import stats from './routes/stats.js';
+import interviews from './routes/interviews.js';
 import { isConfigured } from './lib/micromind.js';
 
 export function createApp() {
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api/applications', applications);
   app.use('/api/chat', chat);
   app.use('/api/stats', stats);
+  app.use('/api/interviews', interviews);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 

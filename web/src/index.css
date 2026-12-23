@@ -141,3 +141,24 @@ tr:last-child td { border-bottom: none; }
 .tl-action { color: var(--text); font-weight: 500; }
 .tl-detail { color: var(--muted); }
 .tl-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+/* Mock interview */
+.interview-setup { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.interview-setup label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.interview-setup select,
+.interview-step textarea {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; color: var(--text); font-size: 14px; font-family: inherit;
+}
+.interview-step { display: flex; flex-direction: column; gap: 12px; }
+.interview-step h3 { margin: 0; font-size: 18px; line-height: 1.5; }
+.interview-step textarea { resize: vertical; min-height: 120px; }
+.interview-step textarea:focus, .interview-setup select:focus { outline: none; border-color: var(--accent-2); }
+.interview-setup button, .interview-step button, .interview-report button {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; border-radius: 10px;
+  padding: 11px 20px; font-weight: 600; color: #0b0d12; cursor: pointer; font-size: 14px; align-self: flex-start;
+}
+.interview-setup button:disabled, .interview-step button:disabled { opacity: 0.5; cursor: default; }
+.interview-report ol { padding-inline-start: 20px; display: flex; flex-direction: column; gap: 14px; }
+.interview-report li > div + div { margin-top: 4px; }
+.interview-setup .notice, .interview-step .notice { width: 100%; margin: 0; }
