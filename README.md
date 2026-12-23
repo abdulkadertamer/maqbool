@@ -156,10 +156,14 @@ web/
 
 ---
 
+## Deploy
+
+One Docker image serves the API and the dashboard; see [DEPLOY.md](DEPLOY.md) for Azure Container Apps.
+Set `MAQBOOL_API_KEY` and `MAQBOOL_BASIC_AUTH` before it is reachable from the internet.
+
 ## What's next
 
 - Email ingestion, so status changes are detected instead of typed
-- Deploy the backend so the agents don't need a tunnel
 
 ---
 
