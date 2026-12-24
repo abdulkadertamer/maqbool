@@ -9,6 +9,12 @@ import chat from './routes/chat.js';
 import stats from './routes/stats.js';
 import interviews from './routes/interviews.js';
 import { isConfigured } from './lib/micromind.js';
+import { accessRule } from './lib/access.js';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
   const app = express();
@@ -22,15 +28,17 @@ export function createApp() {
   app.get('/api/health', (_req, res) =>
     res.json({ ok: true, service: 'maqbool', agentConnected: isConfigured() }));
 
-  // Optional shared secret. Set MAQBOOL_API_KEY whenever the API is reachable
-  // from the internet (for example through a Cloudflare tunnel for Flowise).
-  const apiKey = process.env.MAQBOOL_API_KEY;
-  if (apiKey) {
-    app.use('/api', (req, res, next) => {
-      if (req.path === '/health') return next();
-      const given = req.get('x-api-key') ?? req.get('authorization')?.replace(/^Bearer\s+/i, '');
-      if (given !== apiKey) return res.status(401).json({ error: 'Missing or wrong API key' });
-      next();
+  // Set MAQBOOL_API_KEY (agents) and/or MAQBOOL_BASIC_AUTH (people) whenever the app is
+  // reachable from the internet: through a tunnel for Flowise, or deployed (DEPLOY.md).
+  const allowed = accessRule();
+  if (allowed) {
+    app.use((req, res, next) => {
+      if (req.path === '/api/health' || allowed(req)) return next();
+      if (req.path.startsWith('/api/')) {
+        return res.status(401).json({ error: 'Missing or wrong API key' });
+      }
+      res.set('WWW-Authenticate', 'Basic realm="Maqbool", charset="UTF-8"');
+      return res.status(401).send('Sign in to use Maqbool.');
     });
   }
 
@@ -42,6 +50,13 @@ export function createApp() {
   app.use('/api/interviews', interviews);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // In the container the built dashboard is served from here, on the same origin as the API.
+  const webDist = process.env.WEB_DIST ?? path.resolve(HERE, '../../web/dist');
+  if (existsSync(path.join(webDist, 'index.html'))) {
+    app.use(express.static(webDist, { index: 'index.html', maxAge: '1h' }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(webDist, 'index.html')));
+  }
 
   // Central error handler: never leak stack traces or raw database errors.
   app.use((err, _req, res, _next) => {

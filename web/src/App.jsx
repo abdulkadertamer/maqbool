@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 
-const API = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
+// Dev: the API runs on :4000. Built for the container: same origin, so relative paths.
+const API = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? 'http://localhost:4000' : '');
 
 async function api(path, opts) {
   const res = await fetch(`${API}${path}`, {
