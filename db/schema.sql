@@ -104,6 +104,10 @@ CREATE TABLE interview_sessions (
   overall_score  INT,
   strengths      TEXT,
   improvements   TEXT,
+  questions      JSONB DEFAULT '[]'::jsonb, -- the 5 planned questions
+  status         TEXT DEFAULT 'in_progress',-- in_progress | done
+  verdict        TEXT,
+  language       TEXT DEFAULT 'en',
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 

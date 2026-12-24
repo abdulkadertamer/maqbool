@@ -47,6 +47,21 @@ test('invalid status, priority and doc type are rejected', async () => {
   assert.equal(res.status, 400);
 });
 
+test('interview routes validate before touching the database', async () => {
+  let res = await call('/api/interviews', { method: 'POST', body: JSON.stringify({ application_id: 'x' }) });
+  assert.equal(res.status, 400);
+  res = await call('/api/interviews', { method: 'POST', body: JSON.stringify({ application_id: 1, round_type: 'quiz' }) });
+  assert.equal(res.status, 400);
+  res = await call('/api/interviews/abc');
+  assert.equal(res.status, 400);
+  res = await call('/api/interviews/1/answer', { method: 'POST', body: JSON.stringify({ answer: '  ' }) });
+  assert.equal(res.status, 400);
+  res = await call('/api/interviews/1/answer', { method: 'POST', body: JSON.stringify({ answer: 'x'.repeat(5000) }) });
+  assert.equal(res.status, 400);
+  res = await call('/api/interviews');
+  assert.equal(res.status, 400);
+});
+
 test('chat without an agent says 503', async () => {
   const res = await call('/api/chat', { method: 'POST', body: JSON.stringify({ message: 'hi' }) });
   assert.equal(res.status, 503);

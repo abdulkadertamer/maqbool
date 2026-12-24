@@ -123,6 +123,116 @@ function Chat() {
 }
 
 
+function Interview() {
+  const [apps, setApps] = useState(null);
+  const [appId, setAppId] = useState('');
+  const [round, setRound] = useState('technical');
+  const [lang, setLang] = useState('en');
+  const [session, setSession] = useState(null);
+  const [answer, setAnswer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    api('/api/applications').then((rows) => {
+      setApps(rows);
+      if (rows[0]) setAppId(String(rows[0].id));
+    }).catch((e) => setError(e.message));
+  }, []);
+
+  const run = async (fn) => {
+    setBusy(true); setError(null);
+    try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+
+  const start = () => run(async () => {
+    setSession(await api('/api/interviews', {
+      method: 'POST',
+      body: JSON.stringify({ application_id: Number(appId), round_type: round, language: lang }),
+    }));
+  });
+
+  const send = () => run(async () => {
+    const text = answer.trim();
+    if (!text) return;
+    setSession(await api(`/api/interviews/${session.id}/answer`, {
+      method: 'POST', body: JSON.stringify({ answer: text }),
+    }));
+    setAnswer('');
+  });
+
+  if (apps && apps.length === 0) {
+    return <div className="empty">Save an application first, then practise for it here.</div>;
+  }
+
+  if (!session) {
+    return (
+      <div className="interview-setup">
+        <label>Application
+          <select value={appId} onChange={(e) => setAppId(e.target.value)} disabled={!apps}>
+            {(apps ?? []).map((a) => <option key={a.id} value={a.id}>{a.company} · {a.role}</option>)}
+          </select>
+        </label>
+        <label>Round
+          <select value={round} onChange={(e) => setRound(e.target.value)}>
+            <option value="technical">Technical</option>
+            <option value="behavioral">Behavioral</option>
+            <option value="hr">HR</option>
+          </select>
+        </label>
+        <label>Language
+          <select value={lang} onChange={(e) => setLang(e.target.value)}>
+            <option value="en">English</option>
+            <option value="ar">Arabic</option>
+          </select>
+        </label>
+        <button onClick={start} disabled={busy || !appId}>{busy ? 'Preparing questions…' : 'Start mock interview'}</button>
+        {error && <div className="notice">{error}</div>}
+      </div>
+    );
+  }
+
+  if (session.status === 'done') {
+    return (
+      <div className="interview-report">
+        <div className="stats-row">
+          <StatCard label="Overall" value={`${session.overall_score}/100`} sub={session.verdict || null} />
+        </div>
+        {session.strengths && <p><strong>Strengths:</strong> {session.strengths}</p>}
+        {session.improvements && <p><strong>To improve:</strong> {session.improvements}</p>}
+        <ol>
+          {session.transcript.map((t, i) => (
+            <li key={i}>
+              <div className="role">{t.q}</div>
+              <div>{t.a}</div>
+              <div className="tl-detail">{t.score != null ? `${t.score}/10 · ` : ''}{t.feedback}</div>
+            </li>
+          ))}
+        </ol>
+        <button onClick={() => setSession(null)}>New interview</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="interview-step" dir={session.language === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="tl-time">Question {session.next.index + 1} of {session.next.total}</div>
+      <h3>{session.next.text}</h3>
+      <textarea
+        rows={6}
+        value={answer}
+        placeholder="Answer as you would in the real interview"
+        onChange={(e) => setAnswer(e.target.value)}
+      />
+      <button onClick={send} disabled={busy || !answer.trim()}>
+        {busy ? (session.next.index + 1 === session.next.total ? 'Scoring…' : 'Saving…') : 'Submit answer'}
+      </button>
+      {error && <div className="notice">{error}</div>}
+    </div>
+  );
+}
+
+
 function Activity() {
   const [rows, setRows] = useState(null);
 
@@ -168,6 +278,7 @@ export default function App() {
         <div className="tabs">
           <button className={`tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
           <button className={`tab ${tab === 'activity' ? 'active' : ''}`} onClick={() => setTab('activity')}>Activity</button>
+          <button className={`tab ${tab === 'interview' ? 'active' : ''}`} onClick={() => setTab('interview')}>Interview</button>
           <button className={`tab ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>Chat</button>
         </div>
       </div>
@@ -190,6 +301,13 @@ export default function App() {
         <div className="panel">
           <h2>Agent activity</h2>
           <Activity />
+        </div>
+      )}
+
+      {tab === 'interview' && (
+        <div className="panel">
+          <h2>Mock interview</h2>
+          <Interview />
         </div>
       )}
 

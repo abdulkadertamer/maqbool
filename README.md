@@ -93,13 +93,29 @@ React · Vite · Node · Express · PostgreSQL (Neon) · AI MicroMind Core (Flow
 \i db/seed.sql     # optional — sample pipeline
 ```
 
+Already have a database from before the mock-interview feature? Run only
+`\i db/migrations/002_coach.sql` (it adds columns, keeps your data).
+
+### Mock interviews (Coach Agent)
+The **Interview** tab runs a 5-question HR, technical or behavioral round in English or
+Arabic for any saved application. The server keeps the interview state, so the agent
+only plans the questions and scores the finished transcript; the overall score is the
+mean of the per-answer scores, out of 100.
+
+```
+POST /api/interviews              { application_id, round_type, language }
+POST /api/interviews/:id/answer   { answer }   -> next question, or the scored report
+GET  /api/interviews/:id
+GET  /api/interviews?application_id=
+```
+
 ### 2. Backend
 ```bash
 cd server
 cp .env.example .env     # fill in DATABASE_URL and MICROMIND_API_URL
 npm install
 npm run check            # verifies DB, agent, and jobs API
-npm test                 # 15 route and parser tests, no database needed
+npm test                 # 26 tests, incl. a full interview on an in-memory Postgres
 npm run dev
 ```
 
@@ -142,7 +158,6 @@ web/
 
 ## What's next
 
-- Coach Agent — multi-turn mock interviews scored against the JD
 - Email ingestion, so status changes are detected instead of typed
 - Deploy the backend so the agents don't need a tunnel
 

@@ -19,8 +19,9 @@ export const pool = new Pool({
   connectionString: cleanConnectionString(process.env.DATABASE_URL),
   // Neon serves a publicly trusted certificate, so verify it. Set
   // DB_SSL_INSECURE=1 only for a local database with a self-signed cert.
-  ssl: { rejectUnauthorized: process.env.DB_SSL_INSECURE !== '1' },
-  max: 5,
+  // DB_SSL=0 turns TLS off for a local Postgres (tests, docker) that has none.
+  ssl: process.env.DB_SSL === '0' ? false : { rejectUnauthorized: process.env.DB_SSL_INSECURE !== '1' },
+  max: Number(process.env.DB_POOL_MAX ?? 5),
   idleTimeoutMillis: 30000,
 });
 
